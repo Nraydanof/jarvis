@@ -120,6 +120,15 @@ if (acao === "mouse") {
 
   return "Ação não reconhecida.";
 }
+// ==========================
+// 🚀 ADICIONAR ROTA GET
+// ==========================
+
+import path from "path";
+
+app.get("/", (req, res) => {
+  res.sendFile(path.resolve("index.html"));
+});
 
 // ==========================
 // 🚀 ROTA

@@ -179,7 +179,7 @@ async function enviar(textoManual = null) {
   adicionarMensagem(texto, "user");
   input.value = "";
 
-  const response = await fetch("http://localhost:3000", {
+  const response = await fetch("https://jarvis-production-bf89.up.railway.app", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ mensagem: texto })
