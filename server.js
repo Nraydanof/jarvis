@@ -175,6 +175,8 @@ app.post("/", async (req, res) => {
   }
 });
 
-app.listen(3000, () => {
-  console.log("🚀 JARVIS PRODUTO ONLINE");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`🚀 JARVIS rodando na porta ${PORT}`);
 });
