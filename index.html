@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>JARVIS</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: black;
+  font-family: Arial;
+  color: white;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* OLHOS */
+.eyes {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: url('./img/eyes.png') center/cover no-repeat;
+  filter: brightness(1.2);
+}
+
+/* ATIVO (fala) */
+.eyes.talking {
+  animation: talking 0.3s infinite alternate;
+}
+
+@keyframes talking {
+  from { filter: brightness(1.2); }
+  to { filter: brightness(2.2); }
+}
+
+/* FUMAÇA */
+.smoke span {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(0,170,255,0.2), transparent);
+  filter: blur(60px);
+  animation: smokeMove linear infinite;
+}
+
+.smoke span:nth-child(1) { left: 20%; animation-duration: 8s; }
+.smoke span:nth-child(2) { left: 50%; animation-duration: 10s; }
+.smoke span:nth-child(3) { left: 75%; animation-duration: 12s; }
+
+@keyframes smokeMove {
+  0% { transform: translateY(200px); opacity: 0; }
+  30% { opacity: 0.5; }
+  100% { transform: translateY(-300px); opacity: 0; }
+}
+
+/* UI */
+.container {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat { flex: 1; padding: 20px; overflow-y: auto; }
+
+.msg {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 10px;
+  max-width: 60%;
+}
+
+.user { background: #00aaff; align-self: flex-end; }
+.jarvis { background: #111827; }
+
+.input-area {
+  display: flex;
+  padding: 15px;
+}
+
+textarea {
+  flex: 1;
+  padding: 12px;
+  background: #1f2937;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div id="eyes" class="eyes"></div>
+
+<div class="smoke">
+  <span></span>
+  <span></span>
+  <span></span>
+</div>
+
+<div class="container">
+  <div id="chat" class="chat"></div>
+
+  <div class="input-area">
+    <textarea id="input" placeholder="Pois não, senhor..."></textarea>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const eyes = document.getElementById("eyes");
+
+let ouvindo = true;
+
+// 🔊 FALAR (COM EFEITO VISUAL)
+function falar(texto) {
+  const msg = new SpeechSynthesisUtterance(texto);
+  msg.lang = "pt-BR";
+  msg.pitch = 0.8;
+  msg.rate = 1;
+
+  msg.onstart = () => {
+    eyes.classList.add("talking");
+  };
+
+  msg.onend = () => {
+    eyes.classList.remove("talking");
+    ouvirContinuo(); // volta a ouvir
+  };
+
+  speechSynthesis.speak(msg);
+}
+
+// 🎧 ESCUTA CONTÍNUA
+function ouvirContinuo() {
+  if (!ouvindo) return;
+
+  const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = "pt-BR";
+  recognition.continuous = false;
+
+  recognition.onresult = function(event) {
+    const texto = event.results[0][0].transcript.toLowerCase();
+
+    // 🎯 WAKE WORD
+    if (texto.includes("jarvis")) {
+      const comando = texto.replace("jarvis", "").trim();
+      if (comando) {
+        enviar(comando);
+      }
+    }
+
+    ouvirContinuo(); // continua ouvindo
+  };
+
+  recognition.onerror = () => {
+    ouvirContinuo();
+  };
+
+  recognition.start();
+}
+
+// 💬 CHAT
+function adicionarMensagem(texto, tipo) {
+  const msg = document.createElement("div");
+  msg.classList.add("msg", tipo);
+  msg.innerText = texto;
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// 🚀 ENVIO
+async function enviar(textoManual = null) {
+  const texto = textoManual || input.value;
+  if (!texto.trim()) return;
+
+  adicionarMensagem(texto, "user");
+  input.value = "";
+
+  const response = await fetch("http://localhost:3000", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mensagem: texto })
+  });
+
+  const data = await response.json();
+  adicionarMensagem(data.resposta, "jarvis");
+
+  falar(data.resposta);
+}
+
+// ENTER
+input.addEventListener("keypress", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    enviar();
+  }
+});
+
+// 🔥 INICIA
+ouvirContinuo();
+</script>
+
+</body>
+</html>
