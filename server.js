@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import sqlite3 from "sqlite3";
 import open from "open";
 import { exec } from "child_process";
-import robot from "robotjs";
+
 
 dotenv.config();
 
@@ -110,15 +110,13 @@ async function executar(acao, conteudo) {
     return "Abrindo, senhor.";
   }
 
-  if (acao === "digitar") {
-    robot.typeString(conteudo);
-    return "Texto inserido, senhor.";
-  }
+if (acao === "digitar") {
+  return "Função disponível apenas localmente, senhor.";
+}
 
-  if (acao === "mouse") {
-    robot.moveMouse(500, 500);
-    return "Movendo cursor, senhor.";
-  }
+if (acao === "mouse") {
+  return "Controle de mouse indisponível em ambiente remoto, senhor.";
+}
 
   return "Ação não reconhecida.";
 }
